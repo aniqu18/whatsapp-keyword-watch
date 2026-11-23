@@ -1,0 +1,14 @@
+# dependencies
+node_modules/
+
+# secrets: WhatsApp session keys and personal config
+auth/
+data/
+config.json
+qr.png
+
+# misc
+*.log
+npm-debug.log*
+.env
+.DS_Store

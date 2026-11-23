@@ -1,0 +1,14 @@
+{
+  "groups": [
+    "Exact Group Name Here"
+  ],
+  "terms": [
+    "desk",
+    "for sale"
+  ],
+  "includeOwn": false,
+  "notify": {
+    "desktop": true,
+    "ntfyTopic": ""
+  }
+}

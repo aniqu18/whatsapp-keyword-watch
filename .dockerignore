@@ -1,0 +1,12 @@
+node_modules
+auth
+data
+config.json
+qr.png
+.git
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml
+README.md
+*.log
