@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp Watch</title>
+<style>
+  :root {
+    --bg: #f4f5f2; --card: #ffffff; --text: #1d2321; --muted: #66706b; --line: #e1e4df;
+    --accent: #128c5e; --accent-text: #ffffff; --accent-soft: #e2f3ea;
+    --warn: #b25d00; --warn-soft: #fdf0de; --bad: #b3261e; --bad-soft: #fbe5e3;
+    --chip: #eef0ec; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111513; --card: #1a1f1d; --text: #e6ebe8; --muted: #95a09a; --line: #2b322f;
+      --accent: #2fbf86; --accent-text: #08140f; --accent-soft: #173327;
+      --warn: #f0a448; --warn-soft: #33260f; --bad: #f2867d; --bad-soft: #3a1b19;
+      --chip: #252b28; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 120px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; flex: 1; letter-spacing: -.01em; }
+  h2 { font-size: 15px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; background: var(--chip); color: var(--muted); }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pill.ok { background: var(--accent-soft); color: var(--accent); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  input[type=text], input[type=search] {
+    width: 100%; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+  input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--card);
+    color: var(--text); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button:disabled { opacity: .55; cursor: default; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > input { flex: 1; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--chip);
+    border-radius: 999px; padding: 4px 4px 4px 12px; font-size: 14px; max-width: 100%; }
+  .chip span { overflow-wrap: anywhere; }
+  .chip.re span { font-family: ui-monospace, monospace; font-size: 13px; }
+  .chip button { border: 0; background: transparent; padding: 2px 8px; border-radius: 999px;
+    color: var(--muted); font-size: 16px; line-height: 1; }
+  .chip button:hover { background: var(--line); color: var(--text); }
+  .empty { color: var(--muted); font-size: 14px; }
+  .groups { max-height: 320px; overflow-y: auto; margin-top: 10px; border-top: 1px solid var(--line); }
+  .groups label { display: flex; align-items: center; gap: 10px; padding: 9px 2px;
+    border-bottom: 1px solid var(--line); cursor: pointer; }
+  .groups label span { flex: 1; overflow-wrap: anywhere; }
+  .groups input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+  .groups label .tag { flex: none; }
+  .tag { font-size: 12px; color: var(--warn); background: var(--warn-soft); padding: 1px 7px; border-radius: 6px; }
+  .toggle { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; cursor: pointer; }
+  .toggle input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+  .toggle small { display: block; color: var(--muted); }
+  .field { margin: 10px 0; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .qr { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .qr img { width: 220px; height: 220px; background: #fff; border-radius: 8px; padding: 6px; }
+  .code { font: 700 28px/1 ui-monospace, monospace; letter-spacing: .08em; }
+  ol.steps { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; flex: 1; min-width: 200px; }
+  .match { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .match:last-child { border-bottom: 0; }
+  .match .meta { font-size: 12px; color: var(--muted); }
+  .match .text { overflow-wrap: anywhere; margin-top: 2px; }
+  mark { background: var(--accent-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
+  .savebar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px;
+    background: var(--card); border-top: 1px solid var(--line); transform: translateY(100%);
+    transition: transform .18s ease; }
+  .savebar.show { transform: none; }
+  .savebar .inner { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+  .savebar .msg { flex: 1; font-size: 14px; }
+  .savebar .msg.err { color: var(--bad); }
+  .toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); background: var(--text);
+    color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 14px; opacity: 0;
+    pointer-events: none; transition: opacity .2s; max-width: calc(100% - 32px); }
+  .toast.show { opacity: 1; }
+  .paused { border-color: var(--warn); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>WhatsApp Watch</h1>
+    <span id="status" class="pill">Loading…</span>
+  </header>
+
+  <section class="card" id="linkCard" hidden>
+    <h2>Link your WhatsApp</h2>
+    <p class="sub">The watcher isn't logged in yet.</p>
+    <div class="qr" id="linkBody"></div>
+  </section>
+
+  <section class="card" id="enabledCard">
+    <label class="toggle">
+      <input type="checkbox" id="enabled">
+      <span><b>Watching is on</b><small>Turn off to pause all alerts without changing anything else.</small></span>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Search terms</h2>
+    <p class="sub">Case-insensitive; matches anywhere in a message. Wrap in slashes for a regex, e.g. <code>/\bdesk(s)?\b/i</code>.</p>
+    <form class="row" id="termForm">
+      <input type="text" id="termInput" placeholder="Add a term…" autocomplete="off" enterkeyhint="done">
+      <button type="submit">Add</button>
+    </form>
+    <div class="chips" id="terms"></div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2>Groups</h2>
+      <button type="button" id="refreshGroups">Refresh</button>
+    </div>
+    <p class="sub" id="groupsSub">Tick the groups to watch.</p>
+    <input type="search" id="groupFilter" placeholder="Filter groups…">
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <section class="card">
+    <h2>Notifications</h2>
+    <div class="field">
+      <label for="ntfyTopic">ntfy topic (phone push)</label>
+      <input type="text" id="ntfyTopic" placeholder="a-long-random-name" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="ntfyServer">ntfy server</label>
+      <input type="text" id="ntfyServer" placeholder="https://ntfy.sh" autocomplete="off">
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="desktop">
+      <span>Desktop popup<small>Only works when running directly on a Linux desktop, not in Docker.</small></span>
+    </label>
+    <label class="toggle">
+      <input type="checkbox" id="includeOwn">
+      <span>Include my own messages<small>Handy for testing: alerts on messages you send too.</small></span>
+    </label>
+    <button type="button" id="testNotify">Send test notification</button>
+    <span class="sub" id="testHint" style="margin-left:8px"></span>
+  </section>
+
+  <section class="card">
+    <h2>Recent matches</h2>
+    <p class="sub">Since the watcher last started.</p>
+    <div id="recent"></div>
+  </section>
+</main>
+
+<div class="savebar" id="savebar">
+  <div class="inner">
+    <span class="msg" id="saveMsg">Unsaved changes</span>
+    <button type="button" id="discard">Discard</button>
+    <button type="button" class="primary" id="save">Save</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const k of kids) n.append(k);
+  return n;
+};
+
+let saved = null;   // config as stored on the server
+let draft = null;   // config being edited
+let state = null;   // last /api/state
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const dirty = () => saved && JSON.stringify(saved) !== JSON.stringify(draft);
+
+async function api(method, url, body) {
+  const res = await fetch(url, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ----- matching (mirrors the server; used to validate terms and highlight matches) -----
+function compile(term) {
+  const m = /^\/(.+)\/([a-z]*)$/.exec(term);
+  if (m) return new RegExp(m[1], m[2].replace('g', ''));
+  return new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+}
+
+// ----- rendering -----
+function renderStatus() {
+  const s = state.status;
+  const pill = $('status');
+  const map = {
+    open: ['ok', `Connected${s.me ? ' · ' + s.me : ''}`],
+    qr: ['warn', 'Needs linking'],
+    pairing: ['warn', 'Needs linking'],
+    connecting: ['', 'Connecting…'],
+  };
+  const [cls, text] = map[s.connection] || ['', s.connection];
+  pill.className = 'pill ' + cls;
+  pill.textContent = text;
+
+  const card = $('linkCard'), body = $('linkBody');
+  card.hidden = !(s.qr || s.pairingCode);
+  body.replaceChildren();
+  if (s.qr) {
+    body.append(
+      el('img', { src: s.qr, alt: 'WhatsApp login QR code' }),
+      el('ol', { className: 'steps' },
+        el('li', { textContent: 'On your phone open WhatsApp → Settings → Linked devices.' }),
+        el('li', { textContent: 'Tap "Link a device" and scan this code.' }),
+        el('li', { textContent: 'The code refreshes every ~20 seconds; this page updates on its own.' })),
+    );
+  } else if (s.pairingCode) {
+    body.append(
+      el('div', { className: 'code', textContent: s.pairingCode }),
+      el('ol', { className: 'steps' },
+        el('li', { textContent: 'WhatsApp → Settings → Linked devices → Link a device.' }),
+        el('li', { textContent: 'Tap "Link with phone number instead" and type this code.' })),
+    );
+  }
+}
+
+function renderTerms() {
+  const box = $('terms');
+  box.replaceChildren();
+  if (!draft.terms.length) box.append(el('span', { className: 'empty', textContent: 'No terms yet.' }));
+  draft.terms.forEach((t, i) => {
+    const isRe = /^\/.+\/[a-z]*$/.test(t);
+    const rm = el('button', { type: 'button', textContent: '×', title: 'Remove', ariaLabel: `Remove ${t}` });
+    rm.onclick = () => { draft.terms.splice(i, 1); changed(); };
+    box.append(el('span', { className: 'chip' + (isRe ? ' re' : '') }, el('span', { textContent: t }), rm));
+  });
+}
+
+const groupSelected = (g) =>
+  draft.groups.some((x) => x.toLowerCase() === g.id.toLowerCase() || x.toLowerCase() === g.name.trim().toLowerCase());
+
+function renderGroups() {
+  const box = $('groups');
+  const filter = $('groupFilter').value.trim().toLowerCase();
+  const known = state.groups;
+  box.replaceChildren();
+
+  // configured entries that don't match any group you're in
+  const missing = draft.groups.filter((x) =>
+    !known.some((g) => x.toLowerCase() === g.id.toLowerCase() || x.toLowerCase() === g.name.trim().toLowerCase()));
+
+  const selectedCount = known.filter(groupSelected).length;
+  $('groupsSub').textContent = state.status.connection === 'open'
+    ? `Watching ${selectedCount} of your ${known.length} groups.`
+    : 'Connect WhatsApp to see your groups.';
+
+  for (const x of missing) {
+    const cb = el('input', { type: 'checkbox', checked: true });
+    cb.onchange = () => { draft.groups = draft.groups.filter((y) => y !== x); changed(); };
+    box.append(el('label', {}, cb, el('span', { textContent: x }),
+      el('span', { className: 'tag', textContent: state.status.connection === 'open' ? 'not found' : 'saved' })));
+  }
+
+  const list = known
+    .filter((g) => !filter || g.name.toLowerCase().includes(filter))
+    .sort((a, b) => groupSelected(b) - groupSelected(a) || a.name.localeCompare(b.name));
+  for (const g of list) {
+    const cb = el('input', { type: 'checkbox', checked: groupSelected(g) });
+    cb.onchange = () => {
+      const lowerId = g.id.toLowerCase(), lowerName = g.name.trim().toLowerCase();
+      draft.groups = draft.groups.filter((x) => x.toLowerCase() !== lowerId && x.toLowerCase() !== lowerName);
+      if (cb.checked) draft.groups.push(g.id); // store the ID: survives group renames
+      changed(false);
+    };
+    box.append(el('label', {}, cb, el('span', { textContent: g.name })));
+  }
+  if (!known.length && !missing.length) {
+    box.append(el('p', { className: 'empty', textContent: 'No groups to show yet.' }));
+  }
+}
+
+function renderOptions() {
+  $('enabled').checked = draft.enabled;
+  $('enabledCard').classList.toggle('paused', !draft.enabled);
+  $('enabled').nextElementSibling.querySelector('b').textContent = draft.enabled ? 'Watching is on' : 'Watching is paused';
+  $('includeOwn').checked = draft.includeOwn;
+  $('desktop').checked = draft.notify.desktop;
+  if (document.activeElement !== $('ntfyTopic')) $('ntfyTopic').value = draft.notify.ntfyTopic;
+  if (document.activeElement !== $('ntfyServer')) $('ntfyServer').value = draft.notify.ntfyServer;
+}
+
+function highlight(text, hits) {
+  const frag = document.createDocumentFragment();
+  let res;
+  try {
+    const parts = hits.map((h) => compile(h).source);
+    res = new RegExp(parts.join('|'), 'gi');
+  } catch { frag.append(text); return frag; }
+  let last = 0;
+  for (const m of text.matchAll(res)) {
+    if (!m[0]) continue;
+    frag.append(text.slice(last, m.index), el('mark', { textContent: m[0] }));
+    last = m.index + m[0].length;
+  }
+  frag.append(text.slice(last));
+  return frag;
+}
+
+function renderRecent() {
+  const box = $('recent');
+  box.replaceChildren();
+  if (!state.recent.length) { box.append(el('p', { className: 'empty', textContent: 'Nothing yet.' })); return; }
+  for (const r of state.recent) {
+    const when = new Date(r.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+    box.append(el('div', { className: 'match' },
+      el('div', { className: 'meta', textContent: `${when} · ${r.group} · ${r.sender}` }),
+      el('div', { className: 'text' }, highlight(r.text, r.hits))));
+  }
+}
+
+function renderSavebar(error) {
+  $('savebar').classList.toggle('show', dirty() || !!error);
+  const msg = $('saveMsg');
+  msg.textContent = error || 'Unsaved changes';
+  msg.classList.toggle('err', !!error);
+}
+
+function changed(rerenderGroups = true) {
+  renderTerms();
+  if (rerenderGroups) renderGroups(); else {
+    const known = state.groups;
+    $('groupsSub').textContent = `Watching ${known.filter(groupSelected).length} of your ${known.length} groups.`;
+  }
+  renderOptions();
+  renderSavebar();
+}
+
+// ----- data -----
+async function poll() {
+  try {
+    state = await api('GET', '/api/state');
+    if (!saved || !dirty()) { saved = clone(state.config); draft = clone(state.config); }
+    else saved = clone(state.config);
+    renderStatus();
+    renderRecent();
+    if (!document.activeElement?.closest?.('.groups')) renderGroups();
+    renderTerms(); renderOptions(); renderSavebar();
+  } catch (e) {
+    $('status').className = 'pill bad';
+    $('status').textContent = 'Watcher unreachable';
+  }
+}
+
+// ----- events -----
+$('termForm').onsubmit = (e) => {
+  e.preventDefault();
+  const v = $('termInput').value.trim();
+  if (!v) return;
+  try { compile(v); } catch (err) { toast(`Invalid regex: ${err.message}`); return; }
+  if (!draft.terms.some((t) => t.toLowerCase() === v.toLowerCase())) draft.terms.push(v);
+  $('termInput').value = '';
+  changed();
+};
+$('groupFilter').oninput = renderGroups;
+$('enabled').onchange = (e) => { draft.enabled = e.target.checked; changed(); };
+$('includeOwn').onchange = (e) => { draft.includeOwn = e.target.checked; changed(); };
+$('desktop').onchange = (e) => { draft.notify.desktop = e.target.checked; changed(); };
+$('ntfyTopic').oninput = (e) => { draft.notify.ntfyTopic = e.target.value.trim(); renderSavebar(); };
+$('ntfyServer').oninput = (e) => { draft.notify.ntfyServer = e.target.value.trim(); renderSavebar(); };
+
+$('discard').onclick = () => { draft = clone(saved); changed(); };
+$('save').onclick = async () => {
+  const btn = $('save');
+  btn.disabled = true;
+  try {
+    const { config } = await api('PUT', '/api/config', draft);
+    saved = clone(config); draft = clone(config);
+    changed();
+    toast('Saved: active immediately');
+  } catch (e) {
+    renderSavebar(`Not saved: ${e.message}`);
+  } finally { btn.disabled = false; }
+};
+
+$('testNotify').onclick = async () => {
+  if (dirty()) { toast('Save your changes first; the test uses the saved settings.'); return; }
+  const btn = $('testNotify');
+  btn.disabled = true;
+  try {
+    const r = await api('POST', '/api/test-notify', {});
+    if (!r.ok) toast(r.errors.join('; '));
+    else toast(saved.notify.ntfyTopic ? 'Test sent: check your phone' : 'Sent (no ntfy topic set, so only desktop/log)');
+  } catch (e) { toast(e.message); } finally { btn.disabled = false; }
+};
+
+$('refreshGroups').onclick = async () => {
+  try { await api('POST', '/api/refresh-groups', {}); await poll(); toast('Group list refreshed'); }
+  catch (e) { toast(e.message); }
+};
+
+window.addEventListener('beforeunload', (e) => { if (dirty()) e.preventDefault(); });
+
+poll();
+setInterval(poll, 3000);
+</script>
+</body>
+</html>

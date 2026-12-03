@@ -10,11 +10,15 @@ RUN npm ci --omit=dev
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production \
-    DATA_DIR=/data
+    DATA_DIR=/data \
+    WEB_HOST=0.0.0.0 \
+    WEB_PORT=8080
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
-COPY package.json index.js config.example.json ./
+COPY package.json index.js web.js config.example.json ./
+COPY public ./public
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME /data
+EXPOSE 8080
 CMD ["node", "index.js"]

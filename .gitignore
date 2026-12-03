@@ -12,3 +12,5 @@ qr.png
 npm-debug.log*
 .env
 .DS_Store
+*.tmp
+secrets/
