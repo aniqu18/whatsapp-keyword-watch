@@ -168,7 +168,7 @@ async function notify(title, body) {
       const res = await fetch(`${server}/${encodeURIComponent(cfg.notify.ntfyTopic)}`, {
         method: 'POST',
         headers: {
-          Title: encodeURIComponent(title),
+          Title: `=?UTF-8?B?${Buffer.from(title).toString('base64')}?=`, // RFC 2047, decoded by ntfy
           Priority: 'high',
           Tags: 'speech_balloon',
           ...(token && { Authorization: `Bearer ${token}` }),
