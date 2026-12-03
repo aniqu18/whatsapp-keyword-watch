@@ -30,26 +30,11 @@ const QR_PNG = path.join(DATA_DIR, 'qr.png');
 const CONFIG_PATH = path.join(DATA_DIR, 'config.json');
 const AUTH_DIR = path.join(DATA_DIR, 'auth');
 const MAX_RECENT = 50;
-const NTFY_TOKEN = loadNtfyToken();
 
 let qrOpened = false;
 let pairingRequested = false;
 
 // ---------- config ----------
-
-// Kept out of config.json so it never reaches the web UI.
-function loadNtfyToken() {
-  const file = process.env.NTFY_TOKEN_FILE;
-  if (file) {
-    try {
-      return fs.readFileSync(file, 'utf8').trim();
-    } catch (e) {
-      console.error(`Cannot read NTFY_TOKEN_FILE (${file}): ${e.message}`);
-      process.exit(1);
-    }
-  }
-  return (process.env.NTFY_TOKEN || '').trim();
-}
 
 function normalizeConfig(raw = {}) {
   const uniq = (arr) => [...new Set((arr || []).map((s) => String(s).trim()).filter(Boolean))];
@@ -62,8 +47,24 @@ function normalizeConfig(raw = {}) {
       desktop: raw.notify?.desktop !== false,
       ntfyTopic: String(raw.notify?.ntfyTopic || '').trim(),
       ntfyServer: String(raw.notify?.ntfyServer || '').trim().replace(/\/+$/, ''),
+      ntfyToken: String(raw.notify?.ntfyToken || '').trim(),
     },
   };
+}
+
+// What the web UI sees: the token itself is never sent back, only whether one is set.
+function publicConfig(c) {
+  const { ntfyToken, ...notify } = c.notify;
+  return { ...c, notify: { ...notify, ntfyTokenSet: !!ntfyToken } };
+}
+
+// A saved token only ever goes to the server it was entered with: changing the server
+// without entering the token again clears it, so the token can't be redirected elsewhere.
+function resolveToken(rawNotify = {}, server) {
+  const typed = String(rawNotify.ntfyToken || '').trim();
+  if (typed) return typed;
+  if (rawNotify.ntfyTokenSet === false) return '';
+  return server === cfg.notify.ntfyServer ? cfg.notify.ntfyToken : '';
 }
 
 function loadConfig() {
@@ -71,6 +72,9 @@ function loadConfig() {
     console.warn(`No ${CONFIG_PATH} yet — starting with an empty config (edit it in the web UI).`);
     return normalizeConfig();
   }
+  try {
+    fs.chmodSync(CONFIG_PATH, 0o600); // it can hold the ntfy token
+  } catch {}
   return normalizeConfig(JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')));
 }
 
@@ -101,12 +105,14 @@ function applyConfig(next) {
 
 function saveConfig(raw) {
   const next = normalizeConfig(raw);
+  next.notify.ntfyToken = resolveToken(raw?.notify, next.notify.ntfyServer);
   applyConfig(next); // throws before anything is written if a regex is bad
   const tmp = CONFIG_PATH + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(next, null, 2) + '\n');
+  fs.writeFileSync(tmp, JSON.stringify(next, null, 2) + '\n', { mode: 0o600 });
+  fs.chmodSync(tmp, 0o600); // mode only applies when the file is created
   fs.renameSync(tmp, CONFIG_PATH);
   console.log(`Config saved: ${next.terms.length} term(s), ${next.groups.length} group(s), ${next.enabled ? 'enabled' : 'PAUSED'}.`);
-  return next;
+  return publicConfig(next);
 }
 
 applyConfig(loadConfig());
@@ -153,8 +159,11 @@ async function notify(title, body) {
     });
   }
 
-  if (cfg.notify.ntfyTopic) {
-    const server = cfg.notify.ntfyServer || 'https://ntfy.sh';
+  const server = cfg.notify.ntfyServer || 'https://ntfy.sh';
+  const token = cfg.notify.ntfyToken;
+  if (cfg.notify.ntfyTopic && token && !server.startsWith('https://')) {
+    errors.push('ntfy skipped: the token is only sent over https');
+  } else if (cfg.notify.ntfyTopic) {
     try {
       const res = await fetch(`${server}/${encodeURIComponent(cfg.notify.ntfyTopic)}`, {
         method: 'POST',
@@ -162,7 +171,7 @@ async function notify(title, body) {
           Title: encodeURIComponent(title),
           Priority: 'high',
           Tags: 'speech_balloon',
-          ...(NTFY_TOKEN && { Authorization: `Bearer ${NTFY_TOKEN}` }),
+          ...(token && { Authorization: `Bearer ${token}` }),
         },
         body,
       });
@@ -307,7 +316,7 @@ if (!LIST_GROUPS) {
   startWeb({
     getState: () => ({
       status,
-      config: cfg,
+      config: publicConfig(cfg),
       groups: [...groupNames]
         .map(([id, name]) => ({ id, name, watched: isWatched(id) }))
         .sort((a, b) => a.name.localeCompare(b.name)),

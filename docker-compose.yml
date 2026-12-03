@@ -16,8 +16,6 @@ services:
       # Uncomment to link with a pairing code instead of a QR (country code + number, digits only).
       # Can be removed again once linked.
       # WA_PHONE: "15551234567"
-      # Access token, if your ntfy topic requires one.
-      # NTFY_TOKEN: "tk_..."
     logging:
       driver: json-file
       options:

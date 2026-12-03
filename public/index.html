@@ -35,7 +35,7 @@
   .pill.ok { background: var(--accent-soft); color: var(--accent); }
   .pill.warn { background: var(--warn-soft); color: var(--warn); }
   .pill.bad { background: var(--bad-soft); color: var(--bad); }
-  input[type=text], input[type=search] {
+  input[type=text], input[type=search], input[type=password] {
     width: 100%; font: inherit; color: var(--text); background: var(--bg);
     border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
   input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -138,6 +138,14 @@
     <div class="field">
       <label for="ntfyServer">ntfy server</label>
       <input type="text" id="ntfyServer" placeholder="https://ntfy.sh" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="ntfyToken">ntfy access token</label>
+      <div class="row">
+        <input type="password" id="ntfyToken" autocomplete="off">
+        <button type="button" id="removeToken">Remove</button>
+      </div>
+      <p class="sub" id="tokenSub"></p>
     </div>
     <label class="toggle">
       <input type="checkbox" id="desktop">
@@ -306,6 +314,14 @@ function renderOptions() {
   $('desktop').checked = draft.notify.desktop;
   if (document.activeElement !== $('ntfyTopic')) $('ntfyTopic').value = draft.notify.ntfyTopic;
   if (document.activeElement !== $('ntfyServer')) $('ntfyServer').value = draft.notify.ntfyServer;
+  const typed = !!draft.notify.ntfyToken;
+  const kept = draft.notify.ntfyTokenSet && draft.notify.ntfyServer === saved.notify.ntfyServer;
+  if (!typed) $('ntfyToken').value = '';
+  $('ntfyToken').placeholder = kept ? 'Saved (type to replace)' : 'Optional, e.g. tk_…';
+  $('removeToken').hidden = !kept && !typed;
+  $('tokenSub').textContent = draft.notify.ntfyTokenSet && !kept && !typed
+    ? 'Changing the server removes the saved token. Enter it again to keep using one.'
+    : 'Only sent to https servers. Never shown again after saving.';
 }
 
 function highlight(text, hits) {
@@ -385,7 +401,13 @@ $('enabled').onchange = (e) => { draft.enabled = e.target.checked; changed(); };
 $('includeOwn').onchange = (e) => { draft.includeOwn = e.target.checked; changed(); };
 $('desktop').onchange = (e) => { draft.notify.desktop = e.target.checked; changed(); };
 $('ntfyTopic').oninput = (e) => { draft.notify.ntfyTopic = e.target.value.trim(); renderSavebar(); };
-$('ntfyServer').oninput = (e) => { draft.notify.ntfyServer = e.target.value.trim(); renderSavebar(); };
+$('ntfyServer').oninput = (e) => { draft.notify.ntfyServer = e.target.value.trim(); renderOptions(); renderSavebar(); };
+$('ntfyToken').oninput = (e) => {
+  const v = e.target.value.trim();
+  if (v) draft.notify.ntfyToken = v; else delete draft.notify.ntfyToken;
+  renderOptions(); renderSavebar();
+};
+$('removeToken').onclick = () => { delete draft.notify.ntfyToken; draft.notify.ntfyTokenSet = false; changed(); };
 
 $('discard').onclick = () => { draft = clone(saved); changed(); };
 $('save').onclick = async () => {
