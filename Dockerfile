@@ -1,4 +1,4 @@
-# Multi-arch base image: works on Raspberry Pi (arm64 / armv7) and x86.
+# Multi-arch base image (arm64, armv7, x86).
 FROM node:22-bookworm-slim AS build
 # git is needed because Baileys pulls libsignal from GitHub
 RUN apt-get update \

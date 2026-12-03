@@ -77,7 +77,7 @@ export function startWeb({ getState, saveConfig, testNotify, refreshGroups }) {
   const port = Number(process.env.WEB_PORT || 8080);
   const host = process.env.WEB_HOST || '127.0.0.1';
   const password = loadPassword();
-  const okHeaders = new Set(); // sha256 of Authorization headers already verified (scrypt is slow on a Pi)
+  const okHeaders = new Set();
 
   const send = (res, code, body, type = 'application/json') => {
     res.writeHead(code, {

@@ -14,7 +14,7 @@ npm start
 ```
 
 ## Web UI
-While the watcher runs, open **http://localhost:8080** (or `http://<pi-address>:8080` on the Pi) to:
+While the watcher runs, open **http://localhost:8080** (or `http://<server-address>:8080` from another machine) to:
 - add/remove search terms and tick which groups to watch (changes apply instantly, no restart)
 - pause/resume alerts, set the ntfy topic, send a test notification
 - see recent matches, and link WhatsApp by scanning the QR right on the page
@@ -34,16 +34,16 @@ Uses [Baileys](https://github.com/WhiskeySockets/Baileys) (no browser needed). T
 
 ## Running with Docker
 ```bash
-# on the Pi, in this folder
+# on the server, in this folder
 mkdir -p data
 cp config.example.json data/config.json   # edit it: groups, terms, and set notify.ntfyTopic
 npm run hash-password                     # sets the web UI password (stores only a hash in secrets/)
 docker compose up -d --build
-docker compose logs -f                    # or open http://<pi-address>:8080 and scan the QR there
+docker compose logs -f                    # or open http://<server-address>:8080 and scan the QR there
 ```
 
 **Linking:** the terminal QR in the logs can be hard to scan, so either
-- open `data/qr.png` (copy it off the Pi, e.g. `scp pi:~/whatsapp-scrapper/data/qr.png .`), or
+- open `data/qr.png` (e.g. copy it to your computer with `scp`), or
 - set `WA_PHONE` in `docker-compose.yml`, run `docker compose up -d`, and type the pairing code from the logs into WhatsApp → Linked devices → Link with phone number instead.
 
 **Already linked?** Stop it there and copy `auth/` to `data/auth/` to skip re-linking. Never run both at once with the same session; they'll kick each other off.
