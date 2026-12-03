@@ -30,11 +30,26 @@ const QR_PNG = path.join(DATA_DIR, 'qr.png');
 const CONFIG_PATH = path.join(DATA_DIR, 'config.json');
 const AUTH_DIR = path.join(DATA_DIR, 'auth');
 const MAX_RECENT = 50;
+const NTFY_TOKEN = loadNtfyToken();
 
 let qrOpened = false;
 let pairingRequested = false;
 
 // ---------- config ----------
+
+// Kept out of config.json so it never reaches the web UI.
+function loadNtfyToken() {
+  const file = process.env.NTFY_TOKEN_FILE;
+  if (file) {
+    try {
+      return fs.readFileSync(file, 'utf8').trim();
+    } catch (e) {
+      console.error(`Cannot read NTFY_TOKEN_FILE (${file}): ${e.message}`);
+      process.exit(1);
+    }
+  }
+  return (process.env.NTFY_TOKEN || '').trim();
+}
 
 function normalizeConfig(raw = {}) {
   const uniq = (arr) => [...new Set((arr || []).map((s) => String(s).trim()).filter(Boolean))];
@@ -143,7 +158,12 @@ async function notify(title, body) {
     try {
       const res = await fetch(`${server}/${encodeURIComponent(cfg.notify.ntfyTopic)}`, {
         method: 'POST',
-        headers: { Title: encodeURIComponent(title), Priority: 'high', Tags: 'speech_balloon' },
+        headers: {
+          Title: encodeURIComponent(title),
+          Priority: 'high',
+          Tags: 'speech_balloon',
+          ...(NTFY_TOKEN && { Authorization: `Bearer ${NTFY_TOKEN}` }),
+        },
         body,
       });
       if (!res.ok) errors.push(`ntfy returned HTTP ${res.status}`);

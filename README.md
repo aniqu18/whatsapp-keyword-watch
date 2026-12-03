@@ -28,7 +28,7 @@ The web UI edits this file for you; you can also edit it by hand (then restart).
 - `terms`: plain text is matched case-insensitively anywhere in the message; `"/regex/flags"` for regex
 - `includeOwn`: also alert on messages you send (handy for testing); default `false`
 - `notify.desktop`: Linux desktop popup via `notify-send`
-- `notify.ntfyTopic`: phone push via https://ntfy.sh — install the ntfy app, subscribe to a long random topic name, put the same name here
+- `notify.ntfyTopic`: phone push via https://ntfy.sh — install the ntfy app, subscribe to a long random topic name, put the same name here. If the topic needs an access token, set `NTFY_TOKEN` (or `NTFY_TOKEN_FILE`)
 
 Uses [Baileys](https://github.com/WhiskeySockets/Baileys) (no browser needed). The session is stored in `auth/`, so you only scan the QR once; delete that folder to re-link.
 
