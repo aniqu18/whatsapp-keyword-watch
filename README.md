@@ -19,6 +19,8 @@ While the watcher runs, open **http://localhost:8080** (or `http://<pi-address>:
 - pause/resume alerts, set the ntfy topic, send a test notification
 - see recent matches, and link WhatsApp by scanning the QR right on the page
 
+To open it under a domain name, add that name to `WEB_ALLOWED_HOSTS`.
+
 ## config.json
 The web UI edits this file for you; you can also edit it by hand (then restart).
 - `enabled`: `false` pauses all alerts

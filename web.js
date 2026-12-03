@@ -5,9 +5,12 @@
 //   WEB_PASSWORD       if set, the UI asks for it (HTTP basic auth, any username)
 //   WEB_PASSWORD_FILE  read the password from this file instead (e.g. a Docker secret)
 //   Either may hold a hash from `npm run hash-password` instead of the plain password.
+//   WEB_ALLOWED_HOSTS  extra comma-separated host names the UI may be opened under
+//                      (IP addresses, localhost and single-label names always work)
 
 import http from 'http';
 import fs from 'fs';
+import net from 'net';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
@@ -48,6 +51,28 @@ function loadPassword() {
   return (process.env.WEB_PASSWORD || '').trim();
 }
 
+// Blocks DNS rebinding: a site that points its domain at us still sends that domain as Host.
+const extraHosts = new Set(
+  (process.env.WEB_ALLOWED_HOSTS || '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase().replace(/\.$/, ''))
+    .filter(Boolean),
+);
+
+function allowedHost(header) {
+  if (!header) return false;
+  let name;
+  try {
+    name = new URL(`http://${header}`).hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return false;
+  }
+  if (net.isIP(name.replace(/^\[|\]$/g, ''))) return true;
+  if (name === 'localhost' || name.endsWith('.localhost')) return true;
+  if (!name.includes('.')) return true;
+  return extraHosts.has(name);
+}
+
 export function startWeb({ getState, saveConfig, testNotify, refreshGroups }) {
   const port = Number(process.env.WEB_PORT || 8080);
   const host = process.env.WEB_HOST || '127.0.0.1';
@@ -78,8 +103,9 @@ export function startWeb({ getState, saveConfig, testNotify, refreshGroups }) {
 
   const readJson = (req) =>
     new Promise((resolve, reject) => {
-      // Requiring a JSON content type means other websites can't submit to the API
+      // Requiring a JSON content type stops other websites from submitting to the API
       // from your browser (that would need a CORS preflight, which we never allow).
+      // That doesn't help against DNS rebinding, which allowedHost() handles instead.
       if (!(req.headers['content-type'] || '').startsWith('application/json')) {
         return reject(Object.assign(new Error('Expected application/json'), { code: 415 }));
       }
@@ -99,6 +125,10 @@ export function startWeb({ getState, saveConfig, testNotify, refreshGroups }) {
     });
 
   const server = http.createServer(async (req, res) => {
+    if (!allowedHost(req.headers.host)) {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Unknown host name. Add it to WEB_ALLOWED_HOSTS to open the UI under it.');
+    }
     if (!authorized(req)) {
       res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="WhatsApp Watch", charset="UTF-8"' });
       return res.end('Password required');
